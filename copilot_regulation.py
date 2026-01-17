@@ -1049,10 +1049,23 @@ class LLMClient(ABC):
 class OpenAIClient(LLMClient):
     """OpenAI API client."""
 
-    def __init__(self, model: str = "gpt-4o", temperature: float = 0.1):
+    def __init__(
+        self,
+        model: str = "gpt-4o",
+        temperature: float = 0.1,
+        api_key: Optional[str] = None
+    ):
         try:
             import openai
-            self.client = openai.OpenAI()
+            # Use provided API key or fall back to environment variable
+            api_key = api_key or os.getenv("OPENAI_API_KEY")
+            if not api_key:
+                raise ValueError(
+                    "OpenAI API key is required. "
+                    "Set OPENAI_API_KEY environment variable or "
+                    "pass api_key parameter."
+                )
+            self.client = openai.OpenAI(api_key=api_key)
         except ImportError:
             raise ImportError("openai is required: pip install openai")
 
@@ -1075,10 +1088,23 @@ class OpenAIClient(LLMClient):
 class AnthropicClient(LLMClient):
     """Anthropic (Claude) API client."""
 
-    def __init__(self, model: str = "claude-sonnet-4-20250514", temperature: float = 0.1):
+    def __init__(
+        self,
+        model: str = "claude-sonnet-4-20250514",
+        temperature: float = 0.1,
+        api_key: Optional[str] = None
+    ):
         try:
             import anthropic
-            self.client = anthropic.Anthropic()
+            # Use provided API key or fall back to environment variable
+            api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
+            if not api_key:
+                raise ValueError(
+                    "Anthropic API key is required. "
+                    "Set ANTHROPIC_API_KEY environment variable or "
+                    "pass api_key parameter."
+                )
+            self.client = anthropic.Anthropic(api_key=api_key)
         except ImportError:
             raise ImportError("anthropic is required: pip install anthropic")
 
@@ -1342,7 +1368,9 @@ class ComplianceCopilot:
         llm_provider: str = "openai",  # "openai" or "anthropic"
         embedding_model: str = "intfloat/multilingual-e5-base",  # Better model for Hebrew
         use_reranker: bool = True,
-        use_query_expansion: bool = True
+        use_query_expansion: bool = True,
+        openai_api_key: Optional[str] = None,
+        anthropic_api_key: Optional[str] = None
     ):
         """
         Initialize the Compliance Copilot with enhanced retrieval.
@@ -1353,6 +1381,8 @@ class ComplianceCopilot:
             embedding_model: Embedding model to use
             use_reranker: Whether to use cross-encoder reranking
             use_query_expansion: Whether to expand queries with synonyms
+            openai_api_key: OpenAI API key (optional, falls back to OPENAI_API_KEY env var)
+            anthropic_api_key: Anthropic API key (optional, falls back to ANTHROPIC_API_KEY env var)
         """
         logger.info("Initializing Compliance Copilot with enhanced retrieval...")
 
@@ -1386,9 +1416,9 @@ class ComplianceCopilot:
 
         # Initialize LLM
         if llm_provider == "openai":
-            self.llm = OpenAIClient()
+            self.llm = OpenAIClient(api_key=openai_api_key)
         elif llm_provider == "anthropic":
-            self.llm = AnthropicClient()
+            self.llm = AnthropicClient(api_key=anthropic_api_key)
         else:
             raise ValueError(f"Unknown LLM provider: {llm_provider}")
 

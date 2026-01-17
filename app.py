@@ -14,6 +14,10 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+load_dotenv()
+
 from copilot_regulation import (
     ComplianceCopilot,
     DocumentMetadata,
@@ -140,16 +144,35 @@ def init_session_state():
     if "initialized" not in st.session_state:
         st.session_state.initialized = False
 
+    if "openai_api_key" not in st.session_state:
+        st.session_state.openai_api_key = ""
+
 
 def initialize_copilot():
     """Initialize the Copilot system."""
     if st.session_state.copilot is None:
+        # Check if API key is set
+        api_key = st.session_state.get("openai_api_key", "")
+        if not api_key:
+            # Try to get from environment variable
+            import os
+            api_key = os.getenv("OPENAI_API_KEY")
+        
+        if not api_key:
+            st.error("⚠️ נדרש מפתח API של OpenAI. אנא הזן אותו בהגדרות.")
+            return False
+        
         with st.spinner("מאתחל את המערכת..."):
             try:
-                st.session_state.copilot = ComplianceCopilot(
-                    llm_provider="openai",
-                    vector_store_path=None
-                )
+                # Pass API key only if provided, otherwise let it use env var
+                copilot_kwargs = {
+                    "llm_provider": "openai",
+                    "vector_store_path": None
+                }
+                if api_key:
+                    copilot_kwargs["openai_api_key"] = api_key
+                
+                st.session_state.copilot = ComplianceCopilot(**copilot_kwargs)
                 st.session_state.initialized = True
             except Exception as e:
                 st.error(f"שגיאה באתחול המערכת: {str(e)}")
@@ -471,6 +494,23 @@ def sidebar_settings():
     """Additional sidebar settings."""
     st.sidebar.markdown("---")
     st.sidebar.header("⚙️ הגדרות")
+
+    # API Key input
+    st.sidebar.subheader("🔑 מפתח API")
+    api_key_input = st.sidebar.text_input(
+        "OpenAI API Key",
+        value=st.session_state.get("openai_api_key", ""),
+        type="password",
+        help="הזן את מפתח ה-API של OpenAI. ניתן גם להגדיר משתנה סביבה OPENAI_API_KEY"
+    )
+    
+    if api_key_input != st.session_state.get("openai_api_key", ""):
+        st.session_state.openai_api_key = api_key_input
+        # Reset copilot if API key changed
+        if st.session_state.copilot is not None:
+            st.session_state.copilot = None
+            st.session_state.initialized = False
+            st.sidebar.info("מפתח API עודכן. המערכת תתאתחל בפעם הבאה.")
 
     # User role selection
     user_role = st.sidebar.selectbox(
