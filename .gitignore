@@ -1,0 +1,26 @@
+# Environment variables
+.env
+
+# Vector store data
+vector_store/
+
+# Audit logs
+audit_logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.Python
+env/
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

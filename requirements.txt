@@ -1,0 +1,12 @@
+faiss-cpu>=1.7.4
+sentence-transformers>=2.7.0
+pypdf>=3.0.0
+python-docx>=0.8.11
+openai>=1.0.0
+anthropic>=0.18.0
+tiktoken>=0.5.0
+python-dotenv>=1.0.0
+numpy>=1.24.0
+streamlit>=1.30.0
+# Cross-encoder for reranking (improves retrieval quality)
+# Included in sentence-transformers
